@@ -38,6 +38,9 @@ from pathlib import Path
 PAKETE: dict[str, dict[str, str]] = {
     "gamemoderun": {"arch": "gamemode", "debian": "gamemode"},
     "mangohud": {"arch": "mangohud", "debian": "mangohud"},
+    # Nimmt den Bildschirm auf. SPIELRaum steuert es nur, siehe
+    # spielraum/aufnahme.py -- fehlt es, faellt diese eine Stellschraube aus.
+    "obs": {"arch": "obs-studio", "debian": "obs-studio"},
     "cpupower": {"arch": "cpupower", "debian": "linux-cpupower"},
     "powerprofilesctl": {"arch": "power-profiles-daemon", "debian": "power-profiles-daemon"},
     "nvidia-smi": {"arch": "nvidia-utils", "debian": "nvidia-smi"},

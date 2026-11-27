@@ -352,6 +352,15 @@ def _aufnahme_starten(profil: Profil) -> bool:
     from . import aufnahme as aufnahme_modul
 
     try:
+        if not aufnahme_modul.erreichbar():
+            # OBS ist zu. Weil die Aufnahme ausdrücklich angefordert ist,
+            # wird es gestartet -- sonst stünde hier nur eine Meldung, und
+            # der Mitschnitt wäre weg. Das kostet einige Sekunden vor dem
+            # Spielstart; die Alternative ist, es jedes Mal von Hand zu tun.
+            print("Aufnahme: OBS ist zu, wird gestartet …")
+            aufnahme_modul.obs_starten()
+            print("Aufnahme: OBS ist bereit.")
+
         vorher = aufnahme_modul.stand()
         if vorher.laeuft:
             print("Aufnahme: läuft schon, bleibt wie sie ist.")

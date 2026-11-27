@@ -204,3 +204,100 @@ def test_geschlossener_port_meldet_verstaendlich(tmp_path, monkeypatch):
     konfig_schreiben(tmp_path, monkeypatch, server_port=1)
     with pytest.raises(aufnahme.AufnahmeFehler, match="antwortet nicht"):
         aufnahme.stand()
+
+
+# --- OBS bei Bedarf starten ------------------------------------------------
+
+
+def test_obs_starten_ohne_programm_nennt_das_paket(tmp_path, monkeypatch):
+    """Fehlt OBS, ist das kein Absturz, sondern eine Stellschraube, die
+    ausfällt -- mit dem Installationsbefehl der jeweiligen Familie."""
+    konfig_schreiben(tmp_path, monkeypatch)
+    monkeypatch.setattr(
+        aufnahme.umgebung, "ermitteln",
+        lambda: aufnahme.umgebung.Umgebung(familie="debian", name="Test",
+                                           werkzeuge={"obs": None}))
+    with pytest.raises(aufnahme.AufnahmeFehler, match="obs-studio"):
+        aufnahme.obs_starten()
+
+
+def test_obs_wird_nicht_gestartet_wenn_der_server_aus_ist(tmp_path, monkeypatch):
+    """Ein Programm zu öffnen, das danach doch nicht antwortet, ist
+    schlimmer als die klare Meldung. Also erst nachsehen, dann starten."""
+    konfig_schreiben(tmp_path, monkeypatch, server_enabled=False)
+    gestartet = []
+    monkeypatch.setattr(
+        aufnahme.umgebung, "ermitteln",
+        lambda: aufnahme.umgebung.Umgebung(familie="arch", name="Test",
+                                           werkzeuge={"obs": "/usr/bin/obs"}))
+    import subprocess
+    monkeypatch.setattr(subprocess, "Popen",
+                        lambda *a, **k: gestartet.append(a))
+
+    with pytest.raises(aufnahme.AufnahmeFehler, match="ausgeschaltet"):
+        aufnahme.obs_starten()
+    assert gestartet == [], "OBS wurde gestartet, obwohl es nichts genützt hätte"
+
+
+@braucht_ws
+def test_obs_starten_wartet_bis_es_antwortet(tmp_path, monkeypatch):
+    """Der Start ist asynchron: OBS lädt Szenen, bevor es horcht.
+
+    Hier antwortet das nachgebaute OBS erst beim dritten Blick -- geprüft
+    wird, dass gewartet und nicht sofort aufgegeben wird.
+    """
+    with NachgebautesOBS() as obs:
+        konfig_schreiben(tmp_path, monkeypatch, server_port=obs.port)
+        monkeypatch.setattr(
+            aufnahme.umgebung, "ermitteln",
+            lambda: aufnahme.umgebung.Umgebung(familie="arch", name="Test",
+                                               werkzeuge={"obs": "/usr/bin/obs"}))
+        import subprocess
+        monkeypatch.setattr(subprocess, "Popen", lambda *a, **k: None)
+
+        blicke = {"n": 0}
+        echt = aufnahme.erreichbar
+
+        def langsam():
+            blicke["n"] += 1
+            return echt() if blicke["n"] >= 3 else False
+
+        monkeypatch.setattr(aufnahme, "erreichbar", langsam)
+        assert aufnahme.obs_starten(zeitgrenze=10) is True
+        assert blicke["n"] >= 3
+
+
+def test_obs_starten_gibt_irgendwann_auf(tmp_path, monkeypatch):
+    """Ein Spielstart darf nicht an einem hängenden OBS verhungern."""
+    konfig_schreiben(tmp_path, monkeypatch)
+    monkeypatch.setattr(
+        aufnahme.umgebung, "ermitteln",
+        lambda: aufnahme.umgebung.Umgebung(familie="arch", name="Test",
+                                           werkzeuge={"obs": "/usr/bin/obs"}))
+    import subprocess
+    monkeypatch.setattr(subprocess, "Popen", lambda *a, **k: None)
+    monkeypatch.setattr(aufnahme, "erreichbar", lambda: False)
+
+    with pytest.raises(aufnahme.AufnahmeFehler, match="noch nicht ansprechbar"):
+        aufnahme.obs_starten(zeitgrenze=1)
+
+
+def test_obs_wird_ohne_startrecording_gerufen(tmp_path, monkeypatch):
+    """Sonst liefe die Aufnahme, bevor SPIELRaum sie startet -- und SPIELRaum
+    hält am Ende nur an, was es selbst begonnen hat. Die Aufnahme bliebe
+    also nach dem Spiel weiterlaufen."""
+    konfig_schreiben(tmp_path, monkeypatch)
+    monkeypatch.setattr(
+        aufnahme.umgebung, "ermitteln",
+        lambda: aufnahme.umgebung.Umgebung(familie="arch", name="Test",
+                                           werkzeuge={"obs": "/usr/bin/obs"}))
+    befehle = []
+    import subprocess
+    monkeypatch.setattr(subprocess, "Popen",
+                        lambda befehl, **k: befehle.append(befehl))
+    monkeypatch.setattr(aufnahme, "erreichbar", lambda: True)
+
+    aufnahme.obs_starten(zeitgrenze=1)
+    assert befehle, "OBS wurde gar nicht gestartet"
+    assert "--startrecording" not in befehle[0]
+    assert "--minimize-to-tray" in befehle[0]

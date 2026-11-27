@@ -21,6 +21,12 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
   liest es beim Verbinden aus dessen eigener Datei und schreibt es nirgendwo
   hin. Ein Profil nennt nur `quelle = "obs"`, einen Wert aus fester Liste.
 
+  **OBS muss nicht offen sein.** Ist es zu, startet SPIELRaum es – mit
+  `--minimize-to-tray` und ohne `--startrecording`. Das zweite ist der
+  Punkt: Liefe die Aufnahme schon beim Programmstart, hätte SPIELRaum sie
+  nicht begonnen und würde sie am Spielende nicht anhalten. Gemessen war
+  OBS nach einer Sekunde ansprechbar; nach zwanzig gibt SPIELRaum auf.
+
   Zwei Festlegungen mit Absicht: Eine von Hand gestartete Aufnahme wird
   beim Spielstart **nicht abgewürgt** und beim Spielende nicht angehalten –
   SPIELRaum beendet nur, was es selbst begonnen hat. Und ein nicht

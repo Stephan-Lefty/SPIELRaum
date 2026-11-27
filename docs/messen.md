@@ -344,6 +344,23 @@ Aufnahme läuft (2:14)   mit mitlaufender Zeit
 Aufnahme     (grau)     OBS nicht erreichbar, Grund steht im Tooltip
 ```
 
+### OBS muss nicht offen sein
+
+Steht `automatisch = true` und OBS ist zu, **startet SPIELRaum es selbst** –
+mit `--minimize-to-tray`, damit es dem startenden Spiel nicht den Fokus
+nimmt, und ohne `--startrecording`. Das zweite ist wichtig: Liefe die
+Aufnahme schon beim Programmstart, hätte SPIELRaum sie nicht begonnen und
+würde sie am Spielende auch nicht anhalten. Erst starten, dann über den
+Websocket aufnehmen – ein Weg, eine Verantwortung.
+
+Gemessen am 27.11.2026: OBS war nach **einer Sekunde** ansprechbar. Nach
+zwanzig Sekunden gibt SPIELRaum auf und startet das Spiel ohne Aufnahme; ein
+Spielstart darf nicht an einem hängenden OBS verhungern.
+
+Ist der Websocket-Server in OBS ausgeschaltet, wird OBS **gar nicht erst
+gestartet** – ein Programm zu öffnen, das danach doch nicht antwortet, ist
+schlimmer als die klare Meldung.
+
 ### Einmal einschalten
 
 In OBS unter **Werkzeuge → WebSocket-Servereinstellungen** den Server

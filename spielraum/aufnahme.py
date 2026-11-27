@@ -225,6 +225,66 @@ def anhalten() -> str:
     return antwort.get("outputPath") or ""
 
 
+# Wie lange auf ein frisch gestartetes OBS gewartet wird, in Sekunden.
+#
+# OBS laedt Szenen, Quellen und seine Vulkan-Schicht, bevor der
+# Websocket-Server horcht; auf diesem Rechner dauert das wenige Sekunden.
+# Zwanzig sind reichlich bemessen und trotzdem eine Grenze -- ein Spielstart
+# darf nicht an einem haengenden OBS verhungern.
+STARTGRENZE = 20.0
+
+
+def obs_starten(zeitgrenze: float = STARTGRENZE) -> bool:
+    """OBS starten und warten, bis es ansprechbar ist.
+
+    Nur fuer den Fall, dass die Aufnahme automatisch laufen soll und OBS
+    nicht offen ist. Gibt zurueck, ob es geklappt hat.
+
+    **Ohne ``--startrecording``**, obwohl OBS das koennte. Sonst liefe die
+    Aufnahme schon, bevor SPIELRaum sie startet -- und SPIELRaum haelt am
+    Ende nur an, was es selbst begonnen hat. Die Aufnahme bliebe also nach
+    dem Spiel weiterlaufen. Erst starten, dann ueber den Websocket
+    aufnehmen: ein Weg, eine Verantwortung.
+
+    ``--minimize-to-tray``, damit OBS dem startenden Spiel nicht den Fokus
+    nimmt. Das ist nur vertretbar, weil OBS ein Leistensymbol anlegt
+    (``SysTrayEnabled``); ohne das waere das Fenster verschwunden.
+
+    Der Programmname kommt aus ``umgebung``, nicht aus einem Profil -- ein
+    Profil nennt Werte aus fester Liste, keine Befehle.
+    """
+    import subprocess
+    import time
+
+    umg = umgebung.ermitteln()
+    pfad = umg.pfad("obs")
+    if not pfad:
+        raise AufnahmeFehler(umg.fehlt_hinweis("obs"))
+
+    # Erst nachsehen, ob der Server ueberhaupt eingeschaltet ist. Ist er es
+    # nicht, hilft ein gestartetes OBS nichts -- und ein Programm zu oeffnen,
+    # das danach doch nicht antwortet, ist schlimmer als die klare Meldung.
+    zugang()
+
+    try:
+        subprocess.Popen(
+            [pfad, "--minimize-to-tray"],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+    except OSError as fehler:
+        raise AufnahmeFehler(f"OBS liess sich nicht starten: {fehler}") from None
+
+    ende = time.monotonic() + zeitgrenze
+    while time.monotonic() < ende:
+        if erreichbar():
+            return True
+        time.sleep(0.5)
+    raise AufnahmeFehler(
+        f"OBS gestartet, aber nach {zeitgrenze:.0f} Sekunden noch nicht "
+        f"ansprechbar. Laeuft es, und ist der Websocket-Server eingeschaltet?")
+
+
 def erreichbar() -> bool:
     """Ist OBS ansprechbar? Für die Oberfläche, die nur Knöpfe grau macht.
 
