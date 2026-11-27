@@ -196,6 +196,15 @@ class Profil:
     # greift – und wer das nicht erwartet, soll es nicht ungefragt bekommen.
     modloader: str = ""
 
+    # Welches Programm die Bildschirmaufnahme macht, leer heißt keines.
+    # Werte aus aufnahme.QUELLEN -- ein Name aus fester Liste, kein Befehl.
+    aufnahme: str = ""
+    # Soll sie mit dem Spiel beginnen und enden?
+    #
+    # Vorgabe aus. SPIELRaum schreibt sonst ungefragt mehrere hundert
+    # Megabyte je Minute auf die Platte, und das gehört angefordert.
+    aufnahme_automatisch: bool = False
+
     def mess_varianten(self) -> list[str]:
         """Welche Varianten eine Messfahrt misst.
 
@@ -415,6 +424,28 @@ def laden(pfad: Path) -> Profil:
                 + ", ".join(sorted(modloader_modul.QUELLEN))
             )
         profil.modloader = kennung
+
+    # [aufnahme] -- dieselbe Bauart wie [modloader]: ein Name aus einer
+    # festen Liste. Das Passwort für OBS steht NICHT hier, sondern bleibt in
+    # OBS' eigener Einstellung; siehe aufnahme.zugang().
+    aufnahmeblock = roh.get("aufnahme", {})
+    if not isinstance(aufnahmeblock, dict):
+        raise ProfilFehler("Der Abschnitt [aufnahme] muss eine Tabelle sein.")
+    if quelle := aufnahmeblock.get("quelle"):
+        from . import aufnahme as aufnahme_modul
+
+        kennung = _als_str(quelle, "aufnahme.quelle")
+        if kennung not in aufnahme_modul.QUELLEN:
+            raise ProfilFehler(
+                f"[aufnahme]: »{kennung}« kennt SPIELRaum nicht. Vorhanden: "
+                + ", ".join(sorted(aufnahme_modul.QUELLEN))
+            )
+        profil.aufnahme = kennung
+    profil.aufnahme_automatisch = bool(aufnahmeblock.get("automatisch", False))
+    if profil.aufnahme_automatisch and not profil.aufnahme:
+        raise ProfilFehler(
+            "[aufnahme]: »automatisch« ohne »quelle« ergibt nichts. "
+            'Ergänze quelle = "obs".')
 
     return profil
 

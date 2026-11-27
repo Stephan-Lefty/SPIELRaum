@@ -202,6 +202,7 @@ def starten(profil: Profil, befehl: list[str], trocken: bool = False,
         print(f"Hinweis: {warnung}", file=sys.stderr)
 
     rueckgabe = 1
+    aufnahme_laeuft = False
     vorher_bekannt = sorted(messen_in.glob("*.csv")) if messen_in.is_dir() else []
     try:
         getan = stellschrauben.dateien_anwenden(
@@ -232,6 +233,8 @@ def starten(profil: Profil, befehl: list[str], trocken: bool = False,
         # das Ergebnis liegt für den nächsten Blick bereit.
         _modloader_im_hintergrund(profil, spielordner)
 
+        aufnahme_laeuft = _aufnahme_starten(profil)
+
         rueckgabe = _laufen_lassen(voller_befehl, laufumgebung, profil)
     except Exception as fehler:  # noqa: BLE001 – hier ist Weitermachen falsch
         print(f"Abbruch: {fehler}", file=sys.stderr)
@@ -240,6 +243,12 @@ def starten(profil: Profil, befehl: list[str], trocken: bool = False,
         # der Einstellungsdatei schon wieder der alte Wert, und die Prüfung
         # »waren die Einstellungen während des Laufs unverändert?« ginge ins
         # Leere.
+        # Die Aufnahme zuerst anhalten: Sie schreibt mehrere hundert
+        # Megabyte je Minute weiter, solange niemand sie stoppt, und das
+        # Zurücksetzen der Stellschrauben dauert seine Zeit.
+        if aufnahme_laeuft:
+            _aufnahme_anhalten()
+
         if laufende_fahrt is not None:
             _fahrt_auswerten(laufende_fahrt, fahrt_variante, messen_in, vorher_bekannt)
 
@@ -324,6 +333,49 @@ def _fahrt_auswerten(laufende: "fahrt.Fahrt", variante: str, messen_in: Path,
               + (f", als Nächstes »{rest}«" if rest else " – alle fertig"))
     else:
         print(f"Messfahrt: »{variante}« zählt nicht. {eintrag.verworfen}",
+              file=sys.stderr)
+
+
+def _aufnahme_starten(profil: Profil) -> bool:
+    """Die Bildschirmaufnahme mit dem Spiel beginnen, wenn das Profil es will.
+
+    Gibt zurück, ob SPIELRaum sie gestartet hat -- nur dann hält es sie
+    hinterher auch wieder an. Wer vorher von Hand aufgenommen hat, soll
+    beim Spielende nicht plötzlich ohne Aufnahme dastehen.
+
+    Ein nicht erreichbares OBS ist kein Grund, das Spiel nicht zu starten.
+    Die Aufnahme ist Beiwerk; gemeldet wird es, verhindert nichts.
+    """
+    if not (profil.aufnahme and profil.aufnahme_automatisch):
+        return False
+
+    from . import aufnahme as aufnahme_modul
+
+    try:
+        vorher = aufnahme_modul.stand()
+        if vorher.laeuft:
+            print("Aufnahme: läuft schon, bleibt wie sie ist.")
+            return False
+        aufnahme_modul.starten()
+        print("Aufnahme: gestartet.")
+        return True
+    except aufnahme_modul.AufnahmeFehler as fehler:
+        print(f"Aufnahme: {fehler}", file=sys.stderr)
+        return False
+
+
+def _aufnahme_anhalten() -> None:
+    """Die Aufnahme beenden und sagen, wo die Datei liegt."""
+    from . import aufnahme as aufnahme_modul
+
+    try:
+        datei = aufnahme_modul.anhalten()
+        print(f"Aufnahme: beendet{f' – {datei}' if datei else ''}.")
+    except aufnahme_modul.AufnahmeFehler as fehler:
+        # Hier besonders wichtig, dass nichts abbricht: Danach kommt das
+        # Zurücksetzen der Stellschrauben, und das ist die eigentliche
+        # Zusage des Programms.
+        print(f"Aufnahme: konnte nicht angehalten werden – {fehler}",
               file=sys.stderr)
 
 

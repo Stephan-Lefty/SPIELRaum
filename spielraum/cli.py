@@ -186,6 +186,10 @@ def _pruefen(datei: str) -> int:
         print(f"  Tasten:         {len(p.tasten)} Zuordnung(en)")
     if p.modloader:
         print(f"  Mod Loader:     {p.modloader} (prüft, baut nicht von selbst ein)")
+    if p.aufnahme:
+        wann = ("beginnt und endet mit dem Spiel" if p.aufnahme_automatisch
+                else "nur auf Knopfdruck")
+        print(f"  Aufnahme:       {p.aufnahme} – {wann}")
     for kennung, aenderung in p.dateien.items():
         art = "zusammenführen" if aenderung.zusammenfuehren else "ERSETZEN"
         print(f"  Datei {kennung}: {aenderung.pfad} ({art})")

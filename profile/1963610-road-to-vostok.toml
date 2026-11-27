@@ -242,6 +242,20 @@ nicht_stoeren = true
 # sieht, nimmt die Zeile heraus.
 argumente = ["--rendering-driver", "vulkan"]
 
+# --- Bildschirmaufnahme ---------------------------------------------
+#
+# SPIELRaum nimmt nichts selbst auf, es sagt OBS Bescheid. Dafuer muss in
+# OBS unter "Werkzeuge -> WebSocket-Servereinstellungen" der Server an
+# sein, und OBS muss LAUFEN, bevor das Spiel startet -- SPIELRaum startet
+# es nicht. Das Passwort bleibt bei OBS und steht nicht in dieser Datei.
+#
+# "automatisch" steht auf aus, und das mit Absicht: Eine Aufnahme
+# schreibt rund 250 MB je Minute. Wer eine Folge aufnehmen will, schaltet
+# es hier ein oder drueckt den Knopf in der Oberflaeche.
+[aufnahme]
+quelle      = "obs"
+automatisch = false
+
 [messen]
 # Wie viel im Bild steht:
 #

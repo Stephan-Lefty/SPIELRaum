@@ -25,8 +25,8 @@ from PySide6.QtWidgets import (
     QVBoxLayout, QWidget,
 )
 
-from .. import (__version__, fahrt, farben, messen, profil, stellschrauben,
-                steam, tasten, umgebung, varianten, zustand)
+from .. import (__version__, aufnahme, fahrt, farben, messen, profil,
+                stellschrauben, steam, tasten, umgebung, varianten, zustand)
 
 
 # Die vier Ecken, in der Reihenfolge, in der man sie im Bild sucht: oben
@@ -245,6 +245,16 @@ class Fenster(QMainWindow):
         self.knopf_bilder.clicked.connect(self._bilder_oeffnen)
         self.knopf_bilder.setEnabled(False)
 
+        # Die Bildschirmaufnahme von OBS. Angefordert am 27.11.2026.
+        #
+        # SPIELRaum nimmt nichts selbst auf -- es sagt OBS Bescheid. Der
+        # Knopf zeigt den Zustand, statt ihn nur umzuschalten: Eine
+        # laufende Aufnahme, von der man nichts weiß, ist der Fehler, den
+        # er verhindern soll.
+        self.knopf_aufnahme = QPushButton("Aufnahme")
+        self.knopf_aufnahme.clicked.connect(self._aufnahme_umschalten)
+        self.knopf_aufnahme.setEnabled(False)
+
         # Wo die MangoHud-Anzeige im Bild sitzt. Angefordert am 12.11.2026,
         # nachdem sich zeigte, dass MangoHuds eigene Tastenkürzel hier nicht
         # wirken -- siehe den offenen Punkt in TODO.md. Das Feld schreibt
@@ -288,6 +298,7 @@ class Fenster(QMainWindow):
         knoepfe.addWidget(self.knopf_fahrt)
         knoepfe.addWidget(self.knopf_modloader)
         knoepfe.addWidget(self.knopf_bilder)
+        knoepfe.addWidget(self.knopf_aufnahme)
         knoepfe.addStretch()
         knoepfe.addWidget(self.beschriftung_ecke)
         knoepfe.addWidget(self.anzeige_ecke)
@@ -383,6 +394,8 @@ class Fenster(QMainWindow):
         self.anzeige_umfang.setCurrentIndex(max(0, gesucht))
         self._ecke_wird_gesetzt = False
 
+        self._aufnahme_anzeigen()
+
         # Die Anzahl gehört auf den Knopf: Ein Knopf, der ein leeres Fenster
         # öffnet, ist schlimmer als ein grauer. Steam legt den Ordner schon
         # beim ersten Spielstart an, also sagt »Ordner da« noch nichts.
@@ -415,6 +428,51 @@ class Fenster(QMainWindow):
         steht ohnehin im Blick und kostet keinen Klick.
         """
         self.unterzeile.setText(satz)
+
+    # --- Die Bildschirmaufnahme -------------------------------------------
+
+    def _aufnahme_anzeigen(self) -> None:
+        """Den Knopf auf den Stand von OBS bringen.
+
+        Wird bei jedem Spielwechsel und nach jedem Klick gerufen. Fragt OBS
+        über eine kurzlebige Verbindung -- bei zwei Sekunden Zeitgrenze und
+        einer Gegenstelle auf demselben Rechner ist das keine Wartezeit,
+        die jemand bemerkt.
+        """
+        try:
+            jetzt = aufnahme.stand()
+        except aufnahme.AufnahmeFehler as fehler:
+            self.knopf_aufnahme.setEnabled(False)
+            self.knopf_aufnahme.setText("Aufnahme")
+            # Der Grund gehört in den Tooltip, nicht in eine Meldung: Wer
+            # OBS gar nicht benutzt, soll bei jedem Klick auf ein Spiel
+            # keinen Hinweis wegklicken müssen.
+            self.knopf_aufnahme.setToolTip(str(fehler))
+            return
+
+        self.knopf_aufnahme.setEnabled(True)
+        if jetzt.laeuft:
+            self.knopf_aufnahme.setText(f"Aufnahme läuft ({jetzt.dauer_lesbar})")
+            self.knopf_aufnahme.setToolTip(
+                "OBS nimmt gerade auf. Ein Klick beendet die Aufnahme.")
+        else:
+            self.knopf_aufnahme.setText("Aufnahme starten")
+            self.knopf_aufnahme.setToolTip(
+                "Startet die Aufnahme in OBS.\nSPIELRaum nimmt nicht selbst "
+                "auf, es sagt OBS Bescheid.")
+
+    def _aufnahme_umschalten(self) -> None:
+        """Aufnahme starten oder beenden, je nachdem, was gerade gilt."""
+        try:
+            if aufnahme.stand().laeuft:
+                datei = aufnahme.anhalten()
+                self.melden(f"Aufnahme beendet{f' – {datei}' if datei else ''}.")
+            else:
+                aufnahme.starten()
+                self.melden("Aufnahme läuft.")
+        except aufnahme.AufnahmeFehler as fehler:
+            QMessageBox.warning(self, "Aufnahme", str(fehler))
+        self._aufnahme_anzeigen()
 
     # --- Die Stelle der Anzeige -------------------------------------------
 

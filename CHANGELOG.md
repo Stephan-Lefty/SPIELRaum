@@ -7,6 +7,30 @@ Alle nennenswerten Änderungen an SPIELRaum stehen hier.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 
+## [Unveröffentlicht]
+
+### Hinzugefügt
+
+- **Die Bildschirmaufnahme von OBS lässt sich aus SPIELRaum steuern.** Ein
+  Knopf in der Oberfläche zeigt den Zustand und schaltet um; mit
+  `[aufnahme] automatisch = true` im Profil beginnt und endet sie mit dem
+  Spiel, ganz ohne Klick.
+
+  Gesprochen wird über `obs-websocket`, das OBS seit Fassung 28 mitbringt –
+  nichts nachzuinstallieren. **Das Passwort bleibt bei OBS**: SPIELRaum
+  liest es beim Verbinden aus dessen eigener Datei und schreibt es nirgendwo
+  hin. Ein Profil nennt nur `quelle = "obs"`, einen Wert aus fester Liste.
+
+  Zwei Festlegungen mit Absicht: Eine von Hand gestartete Aufnahme wird
+  beim Spielstart **nicht abgewürgt** und beim Spielende nicht angehalten –
+  SPIELRaum beendet nur, was es selbst begonnen hat. Und ein nicht
+  erreichbares OBS **verhindert das Spiel nicht**; die Aufnahme ist Beiwerk.
+
+  **Keine Taste im Spiel.** keyd könnte Tasten mit Befehlen belegen, läuft
+  hier aber als root – seine Anleitung warnt ausdrücklich davor. Das
+  widerspricht der Regel, dass Profile keine Befehle enthalten. Wer eine
+  Taste will, nimmt OBS' eigene Tastenkürzel.
+
 ## [0.9.0] – 2026-11-12
 
 ### Nach dem ersten Durchprobieren am Gerät berichtigt

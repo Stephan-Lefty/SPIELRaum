@@ -265,3 +265,52 @@ def test_die_mittelstellen_werden_abgewiesen(tmp_path):
     for stelle in profil.OVERLAY_ECKEN:
         profil.ecke_setzen(datei, stelle)
         assert profil.laden(datei).overlay_ecke == stelle
+
+
+# --- [aufnahme] ------------------------------------------------------------
+
+
+def test_aufnahme_quelle_wird_gelesen(tmp_path):
+    datei = tmp_path / "p.toml"
+    datei.write_text(KOPF + '\n[aufnahme]\nquelle = "obs"\nautomatisch = true\n',
+                     encoding="utf-8")
+    p = profil.laden(datei)
+    assert p.aufnahme == "obs"
+    assert p.aufnahme_automatisch is True
+
+
+def test_aufnahme_ist_standardmaessig_aus(tmp_path):
+    """SPIELRaum schreibt nicht ungefragt hunderte Megabyte je Minute."""
+    datei = tmp_path / "p.toml"
+    datei.write_text(KOPF, encoding="utf-8")
+    p = profil.laden(datei)
+    assert p.aufnahme == ""
+    assert p.aufnahme_automatisch is False
+
+
+def test_unbekannte_aufnahmequelle_wird_abgewiesen(tmp_path):
+    datei = tmp_path / "p.toml"
+    datei.write_text(KOPF + '\n[aufnahme]\nquelle = "handykamera"\n',
+                     encoding="utf-8")
+    with pytest.raises(profil.ProfilFehler, match="kennt SPIELRaum nicht"):
+        profil.laden(datei)
+
+
+def test_automatisch_ohne_quelle_ist_ein_fehler(tmp_path):
+    """Sonst steht im Profil eine eingeschaltete Einstellung, die nichts tut
+    -- genau das, was CLAUDE.md unter »Messen statt behaupten« verbietet."""
+    datei = tmp_path / "p.toml"
+    datei.write_text(KOPF + "\n[aufnahme]\nautomatisch = true\n",
+                     encoding="utf-8")
+    with pytest.raises(profil.ProfilFehler, match="ohne"):
+        profil.laden(datei)
+
+
+def test_aufnahme_enthaelt_kein_passwort(tmp_path):
+    """Die Zugangsdaten bleiben bei OBS. Ein Profil ist eine Datei, die man
+    weitergibt -- da hat kein Passwort hineinzugeraten."""
+    import dataclasses
+
+    felder = {f.name for f in dataclasses.fields(profil.Profil)}
+    assert not any("passwort" in f or "password" in f or "token" in f
+                   for f in felder)

@@ -127,10 +127,19 @@ def ermitteln() -> Umgebung:
 # XDG_CONFIG_HOME setzt – und unter Flatpak-Steam ist das der Normalfall.
 
 
+def konfig_basis() -> Path:
+    """Das Konfigurationsverzeichnis des Anwenders, üblich ``~/.config``.
+
+    Eigene Funktion, weil SPIELRaum nicht nur seine eigenen Einstellungen
+    dort sucht: Die Websocket-Angaben von OBS liegen im selben Baum, und
+    der Pfad gehört auch dafür an eine Stelle statt zweimal hingeschrieben.
+    """
+    return Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+
+
 def konfig_verzeichnis() -> Path:
     """Wo die Profile liegen: ``~/.config/spielraum``."""
-    wurzel = os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config"
-    return Path(wurzel) / "spielraum"
+    return konfig_basis() / "spielraum"
 
 
 def daten_verzeichnis() -> Path:

@@ -317,3 +317,59 @@ Nach der Aufwärmzeit müssen mindestens fünfzig Stichproben übrig bleiben. Be
 der üblichen Schrittweite von 100 Millisekunden sind das fünf Sekunden. Kommt
 weniger zusammen, gibt SPIELRaum keine Zahl aus – lieber keine als eine, die
 auf zwanzig Stichproben beruht.
+
+
+## Die Bildschirmaufnahme steuern
+
+SPIELRaum nimmt nichts selbst auf – es sagt **OBS** Bescheid. Dieselbe
+Entscheidung wie bei GameMode: Ein fertiges Programm, das seine Sache kann,
+wird gerufen und nicht nachgebaut.
+
+```toml
+[aufnahme]
+quelle      = "obs"
+automatisch = true     # beginnt und endet mit dem Spiel
+```
+
+Mit `automatisch = true` braucht es **keine Taste und keinen Klick**:
+SPIELRaum umhüllt den Spielstart ohnehin und weiß, wann das Spiel endet. Die
+Aufnahme läuft genau so lange wie das Spiel – kein vergessener Mitschnitt,
+kein Schreibtisch am Anfang der Datei.
+
+In der Oberfläche steht daneben ein Knopf, der den Zustand zeigt:
+
+```
+Aufnahme starten        OBS läuft, nimmt nicht auf
+Aufnahme läuft (2:14)   mit mitlaufender Zeit
+Aufnahme     (grau)     OBS nicht erreichbar, Grund steht im Tooltip
+```
+
+### Einmal einschalten
+
+In OBS unter **Werkzeuge → WebSocket-Servereinstellungen** den Server
+einschalten. Ohne das bleibt der Knopf grau – und das soll er auch, statt
+stillschweigend nichts zu tun.
+
+**Das Passwort bleibt bei OBS.** SPIELRaum liest es beim Verbinden aus OBS'
+eigener Einstellungsdatei und schreibt es nirgendwo hin – weder in ein Profil
+noch in seine eigene Konfiguration. Ein Profil nennt nur `quelle = "obs"`,
+einen Wert aus fester Liste.
+
+### Zwei Festlegungen, die bewusst so sind
+
+**Eine laufende Aufnahme wird nicht abgewürgt.** Wer vor dem Spielstart von
+Hand aufgenommen hat, behält seine Aufnahme; SPIELRaum hält am Ende nur an,
+was es selbst gestartet hat.
+
+**Ein nicht erreichbares OBS verhindert das Spiel nicht.** Die Aufnahme ist
+Beiwerk, das Spielen nicht. Gemeldet wird es, verhindert wird nichts.
+
+### Warum keine Taste im Spiel
+
+keyd kann Tasten mit Befehlen belegen, läuft auf diesem Rechner aber als
+**root** – seine eigene Anleitung warnt davor ausdrücklich. Eine Taste, die
+als root ein Skript startet, widerspricht der Regel, auf der dieses Programm
+steht: Profile enthalten keine Befehle.
+
+Wer trotzdem eine Taste will, nimmt **OBS' eigene Tastenkürzel**. Ob die
+unter Wayland greifen, ist ungeprüft – bei MangoHud taten sie es nicht.

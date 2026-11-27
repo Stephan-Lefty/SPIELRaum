@@ -747,3 +747,58 @@ def test_auswahlfelder_und_profilwerte_passen_zusammen(anwendung):
     # den Anwender nicht zu unterscheiden.
     beschriftungen = [b for _, b in OVERLAY_UMFANG_NAMEN]
     assert len(set(beschriftungen)) == len(beschriftungen)
+
+
+# --- Der Aufnahmeknopf -----------------------------------------------------
+
+
+def test_aufnahmeknopf_bleibt_grau_ohne_obs(anwendung, tmp_path, monkeypatch):
+    """Ohne erreichbares OBS grau – und der Grund gehört in den Tooltip,
+    nicht in eine Meldung, die man bei jedem Spielwechsel wegklickt."""
+    from spielraum.ui import fenster as fenster_modul
+    from spielraum.ui.fenster import Fenster
+
+    def meckern():
+        raise fenster_modul.aufnahme.AufnahmeFehler("OBS antwortet nicht.")
+
+    monkeypatch.setattr(fenster_modul.aufnahme, "stand", meckern)
+    f = Fenster()
+    f._aufnahme_anzeigen()
+    assert f.knopf_aufnahme.isEnabled() is False
+    assert f.knopf_aufnahme.text() == "Aufnahme"
+    assert "antwortet nicht" in f.knopf_aufnahme.toolTip()
+
+
+def test_aufnahmeknopf_zeigt_die_laufende_zeit(anwendung, monkeypatch):
+    from spielraum.ui import fenster as fenster_modul
+    from spielraum.ui.fenster import Fenster
+
+    monkeypatch.setattr(fenster_modul.aufnahme, "stand",
+                        lambda: fenster_modul.aufnahme.Stand(laeuft=True,
+                                                             sekunden=134))
+    f = Fenster()
+    f._aufnahme_anzeigen()
+    assert f.knopf_aufnahme.isEnabled() is True
+    assert "2:14" in f.knopf_aufnahme.text()
+
+
+def test_aufnahmeknopf_startet_und_beendet(anwendung, monkeypatch):
+    from spielraum.ui import fenster as fenster_modul
+    from spielraum.ui.fenster import Fenster
+
+    zustand = {"laeuft": False}
+    monkeypatch.setattr(fenster_modul.aufnahme, "stand",
+                        lambda: fenster_modul.aufnahme.Stand(laeuft=zustand["laeuft"]))
+    monkeypatch.setattr(fenster_modul.aufnahme, "starten",
+                        lambda: zustand.update(laeuft=True))
+    monkeypatch.setattr(fenster_modul.aufnahme, "anhalten",
+                        lambda: (zustand.update(laeuft=False), "/tmp/x.mkv")[1])
+
+    f = Fenster()
+    f._aufnahme_umschalten()
+    assert zustand["laeuft"] is True
+    assert "läuft" in f.unterzeile.text()
+
+    f._aufnahme_umschalten()
+    assert zustand["laeuft"] is False
+    assert "beendet" in f.unterzeile.text()
