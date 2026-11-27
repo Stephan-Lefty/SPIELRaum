@@ -14,6 +14,7 @@ wird; *ob* sie richtig gerechnet ist, zeigt das echte OBS.
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import threading
 
@@ -60,6 +61,21 @@ def test_port_und_passwort_kommen_aus_obs(tmp_path, monkeypatch):
 
 
 # --- Ein OBS, das es gibt ---------------------------------------------------
+
+
+# Ohne »websockets« gibt es nichts nachzubauen. Das ist kein Fehlschlag,
+# sondern derselbe Fall wie ein fehlendes MangoHud: Die Stellschraube faellt
+# aus, das Programm laeuft weiter. Am 27.11.2026 fiel die CI genau darueber
+# -- das Paket lag zufaellig in der venv des Arbeitsrechners.
+#
+# Die Sperre haengt an den EINZELNEN Tests, nicht am Modul. Ein
+# ``importorskip`` ganz oben haette auch die drei Tests darueber
+# uebersprungen, die nur eine Datei lesen und gar kein Netz brauchen --
+# und damit genau die Pruefungen stillgelegt, die auf einem Rechner ohne
+# websockets am meisten zaehlen.
+braucht_ws = pytest.mark.skipif(
+    importlib.util.find_spec("websockets") is None,
+    reason="ohne websockets faellt die Aufnahmesteuerung aus")
 
 
 class NachgebautesOBS:
@@ -115,6 +131,7 @@ class NachgebautesOBS:
                 "responseData": daten}}))
 
 
+@braucht_ws
 def test_stand_wird_gelesen(tmp_path, monkeypatch):
     with NachgebautesOBS(aufnahme_laeuft=True) as obs:
         konfig_schreiben(tmp_path, monkeypatch, server_port=obs.port)
@@ -124,6 +141,7 @@ def test_stand_wird_gelesen(tmp_path, monkeypatch):
     assert s.dauer_lesbar == "2:14"
 
 
+@braucht_ws
 def test_starten_und_anhalten(tmp_path, monkeypatch):
     with NachgebautesOBS() as obs:
         konfig_schreiben(tmp_path, monkeypatch, server_port=obs.port)
@@ -135,6 +153,7 @@ def test_starten_und_anhalten(tmp_path, monkeypatch):
     assert "StopRecord" in obs.anfragen
 
 
+@braucht_ws
 def test_starten_wuergt_eine_laufende_aufnahme_nicht_ab(tmp_path, monkeypatch):
     """Wer von Hand gestartet hat, soll beim Spielstart nicht neu anfangen.
 
@@ -146,6 +165,7 @@ def test_starten_wuergt_eine_laufende_aufnahme_nicht_ab(tmp_path, monkeypatch):
     assert "StartRecord" not in obs.anfragen
 
 
+@braucht_ws
 def test_anhalten_ohne_laufende_aufnahme_ist_still(tmp_path, monkeypatch):
     """Beim Spielende wird blind angehalten – das darf nichts auslösen."""
     with NachgebautesOBS() as obs:
@@ -154,6 +174,7 @@ def test_anhalten_ohne_laufende_aufnahme_ist_still(tmp_path, monkeypatch):
     assert "StopRecord" not in obs.anfragen
 
 
+@braucht_ws
 def test_mit_passwort_wird_eine_anmeldung_mitgeschickt(tmp_path, monkeypatch):
     """Ob der Hash stimmt, zeigt das echte OBS – hier zählt nur, dass
     überhaupt eine Anmeldung gesendet wird, wenn OBS danach fragt."""
@@ -165,6 +186,7 @@ def test_mit_passwort_wird_eine_anmeldung_mitgeschickt(tmp_path, monkeypatch):
     assert isinstance(obs.anmeldung_erhalten, str)
 
 
+@braucht_ws
 def test_ohne_passwort_wird_keine_mitgeschickt(tmp_path, monkeypatch):
     with NachgebautesOBS() as obs:
         konfig_schreiben(tmp_path, monkeypatch, server_port=obs.port)
@@ -172,8 +194,13 @@ def test_ohne_passwort_wird_keine_mitgeschickt(tmp_path, monkeypatch):
     assert obs.anmeldung_erhalten is None
 
 
+@braucht_ws
 def test_geschlossener_port_meldet_verstaendlich(tmp_path, monkeypatch):
-    """Kein Absturz, kein Stacktrace – ein Satz, der sagt, was zu tun ist."""
+    """Kein Absturz, kein Stacktrace – ein Satz, der sagt, was zu tun ist.
+
+    Braucht ``websockets``: Ohne das Paket kommt die Meldung ueber das
+    fehlende Paket, und die ist dann auch die richtige.
+    """
     konfig_schreiben(tmp_path, monkeypatch, server_port=1)
     with pytest.raises(aufnahme.AufnahmeFehler, match="antwortet nicht"):
         aufnahme.stand()

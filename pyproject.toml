@@ -43,7 +43,13 @@ dependencies = []
 # PySide6 bringt sein eigenes Qt mit - 150 MB, die sich mit dem System
 # beissen koennen. install.sh legt das venv deshalb mit
 # --system-site-packages an.
-entwicklung = ["pytest>=8"]
+# websockets steuert die OBS-Aufnahme. FREIWILLIG, nicht unter
+# dependencies: Wer nicht aufnimmt, braucht es nicht, und beide
+# Zielsysteme fuehren es im eigenen Paket (python-websockets bzw.
+# python3-websockets). Fehlt es, faellt nur diese eine Stellschraube aus
+# -- mit einer Meldung, die den Installationsbefehl nennt.
+aufnahme = ["websockets>=12"]
+entwicklung = ["pytest>=8", "websockets>=12"]
 
 [project.scripts]
 spielraum = "spielraum.cli:main"
